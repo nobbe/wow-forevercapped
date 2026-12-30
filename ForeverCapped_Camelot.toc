@@ -1,0 +1,13 @@
+## Interface: 16001
+## X-Flavor: Camelot
+## Title: ForeverCapped
+## Notes: Shows in the character window whether you have reached your caps (/fc)
+## Author: nobbe
+## Version: 0.2.0
+## X-Website: https://github.com/nobbe/wow-forevercapped
+## SavedVariables: ForeverCappedDB
+## SavedVariablesPerCharacter: ForeverCappedCharDB
+
+Caps.lua
+Breakdown.lua
+ForeverCapped.lua
