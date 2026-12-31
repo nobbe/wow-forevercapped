@@ -20,6 +20,7 @@ ns.targets = {
   },
 }
 
+ns.ARMOR_CAP = 0.75 -- most damage reduction armor can give, assumed from Classic like its formula
 ns.SHIELD_BLOCK_ID = 2565
 ns.SHIELD_BLOCK_BONUS = 75 -- block from Shield Block, checked against the spell tooltip
 ns.HOLY_SHIELD_IDS = { 1239570, 20928, 20927, 20925 } -- highest rank first, from the Forever spell data

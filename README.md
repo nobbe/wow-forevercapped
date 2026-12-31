@@ -13,11 +13,16 @@ you have, how much you need and how much is missing.
 - **Expertise**: the cap where bosses can no longer dodge, and for tanks the one where they can no
   longer parry. The Expertise row is shown even at 0.
 - **Defense**: crit immunity for tanks, counting talents that make you harder to crit.
+- **Armor**: the 75% damage reduction cap for tanks, with how much armor is missing.
 - **Crit**: an estimate of the crit cap on white hits, for melee damage dealers.
 - **Avoidance**: uncrushable (miss + dodge + parry + block) for warrior and paladin tanks, also
   with Shield Block or Holy Shield up.
 - **Sources**: for melee, the hit, crit and expertise tooltips split the value into gear, talents,
   buffs and the rest (out of combat only).
+- **Item tooltips**: hovering an item that would take you below a cap you have reached (hit,
+  expertise, crit immunity, armor, uncrushable) says which one and by how much. It compares the
+  stats on the two items, so enchants, set bonuses, what strength and agility give, and effects
+  written as text are not counted.
 - **Raid planning**: when the target is a raid boss, buffs that stop working in raids are not
   counted.
 

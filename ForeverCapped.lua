@@ -126,6 +126,7 @@ local function HardLine(label, have, need)
 end
 
 local checks = {}
+local Avoidance
 
 function checks.hit()
   local t = Target()
@@ -184,6 +185,22 @@ function checks.defense()
   return false, { ("|cffff4040Crit immune: %d of %d, missing %d|r"):format(have, need, need - have) }
 end
 
+-- Armor stops at 75% damage reduction. Against an attacker of level L that is
+-- armor / (armor + 400 + 85 * L) = 0.75, so armor = 3 * (400 + 85 * L).
+function checks.armor()
+  if Role() ~= "tank" then return false, {} end
+  local _, have = UnitArmor("player")
+  if IsSecret(have) then return false, {} end
+  local constant = 400 + 85 * (UnitLevel("player") + Target().levelDiff)
+  local need = ns.ARMOR_CAP / (1 - ns.ARMOR_CAP) * constant
+  local reduction = math.min(have / (have + constant), ns.ARMOR_CAP) * 100
+  if have >= need then
+    return true, { ("|cff20ff20Armor cap: %d of %d, %.1f%% reduction, reached|r"):format(have, need, reduction) }
+  end
+  return false, { ("|cffff4040Armor cap: %d of %d, missing %d (%.1f%% of %d%% reduction)|r")
+    :format(have, need, math.ceil(need - have), reduction, ns.ARMOR_CAP * 100) }
+end
+
 function checks.crit()
   if Role() ~= "dps" then return false, {} end
   local t = Target()
@@ -221,6 +238,16 @@ local function HolyShield()
   end
 end
 
+-- miss + dodge + parry + block against the target
+function Avoidance()
+  local penalty = 0.2 * Target().levelDiff -- character sheet values are against your own level
+  local function Against(chance)
+    return math.max(chance - penalty, 0)
+  end
+  local miss = 5 + (Defense() - UnitLevel("player") * 5) * 0.04
+  return Against(miss) + Against(GetDodgeChance()) + Against(GetParryChance()) + Against(GetBlockChance())
+end
+
 -- Uncrushable: miss + dodge + parry + block fill the whole boss attack table.
 function checks.avoidance()
   if CLASS == "DRUID" then
@@ -233,13 +260,8 @@ function checks.avoidance()
   if t.levelDiff < 3 then
     return false, { "|cffb0b0b0Dungeon bosses do not crush, so there is no avoidance cap (assumption).|r" }
   end
-  local penalty = 0.2 * t.levelDiff -- character sheet values are against your own level
-  local function Against(chance)
-    return math.max(chance - penalty, 0)
-  end
-  local miss = 5 + (Defense() - UnitLevel("player") * 5) * 0.04
   local block = GetBlockChance()
-  local total = Against(miss) + Against(GetDodgeChance()) + Against(GetParryChance()) + Against(block)
+  local total = Avoidance()
   local capped, line = Line("Uncrushable (miss+dodge+parry+block)", total, 100)
   local lines = { line }
 
@@ -265,6 +287,36 @@ end
 local function Evaluate(key)
   if IsSecret(GetCritChance()) or IsSecret(GetHitModifier()) or IsSecret(GetDodgeChance()) then return false, {} end
   return checks[key]()
+end
+
+-- The caps that matter for the current role, with the value you have now. Used by item tooltips.
+function ns.CapStatus()
+  if IsSecret(GetCritChance()) or IsSecret(GetHitModifier()) or IsSecret(GetDodgeChance()) then return {} end
+  local t, role, status = Target(), Role(), {}
+  local function Add(key, label, have, need)
+    status[#status + 1] = { key = key, label = label, have = have, need = need }
+  end
+  if role == "caster" then
+    Add("spellhit", "Spell hit cap", SpellHit(), t.spellMiss)
+  elseif role == "ranged" then
+    Add("hit", "Ranged hit cap", RangedHit(), t.miss)
+  else
+    Add("hit", "Hit cap", Hit(), t.miss)
+    local mainHand, offHand = Expertise()
+    Add("expertise", "Expertise cap", IsDualWielding() and math.min(mainHand, offHand) or mainHand, t.dodge)
+  end
+  if role == "tank" then
+    Add("defense", "Crit immunity", Defense(), DefenseNeed())
+    local _, armor = UnitArmor("player")
+    if not IsSecret(armor) then
+      local constant = 400 + 85 * (UnitLevel("player") + t.levelDiff)
+      Add("armor", "Armor cap", armor, ns.ARMOR_CAP / (1 - ns.ARMOR_CAP) * constant)
+    end
+    if roles.tank and CLASS ~= "DRUID" and t.levelDiff >= 3 then
+      Add("avoidance", "Uncrushable", Avoidance(), 100)
+    end
+  end
+  return status
 end
 
 -- Where the values come from. Only for melee: the text patterns are for melee.
@@ -316,7 +368,7 @@ local function Mark(statFrame, key, unit)
   local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
   if capped then
     statFrame.Value:SetText("|cff20ff20" .. plain .. "|r")
-  elseif key == "defense" and roles.tank and Defense() < DefenseNeed()
+  elseif (key == "armor" and Role() == "tank" or key == "defense" and roles.tank and Defense() < DefenseNeed())
     and not text:find(RED_FONT_COLOR_CODE, 1, true) then
     -- the game paints any bonus green, which looks like a reached cap: make it white
     statFrame.Value:SetText(plain)
@@ -333,6 +385,7 @@ for name, key in pairs({
   PaperDollFrame_SetMeleeHitChance = "hit",
   PaperDollFrame_SetExpertise = "expertise",
   PaperDollFrame_SetDefense = "defense",
+  PaperDollFrame_SetArmor = "armor",
   PaperDollFrame_SetCritChance = "crit",
   PaperDollFrame_SetDodge = "avoidance",
   PaperDollFrame_SetParry = "avoidance",
