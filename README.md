@@ -19,10 +19,11 @@ you have, how much you need and how much is missing.
   with Shield Block or Holy Shield up.
 - **Sources**: for melee, the hit, crit and expertise tooltips split the value into gear, talents,
   buffs and the rest (out of combat only).
-- **Item tooltips**: hovering an item that would take you below a cap you have reached (hit,
-  expertise, crit immunity, armor, uncrushable) says which one and by how much. It compares the
-  stats on the two items, so enchants, set bonuses, what strength and agility give, and effects
-  written as text are not counted.
+- **Item tooltips**: hovering an item says if it would take you below a cap you have reached (in
+  red, with how much is missing) or get you to one you have not (in green). This covers hit,
+  expertise, crit immunity, armor and uncrushable. It compares the stats on the two items, so
+  enchants, set bonuses, what strength and agility give, and effects written as text are not
+  counted.
 - **Raid planning**: when the target is a raid boss, buffs that stop working in raids are not
   counted.
 

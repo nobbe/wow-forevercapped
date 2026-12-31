@@ -3,7 +3,7 @@
 ## Title: ForeverCapped
 ## Notes: Shows in the character window whether you have reached your caps (/fc)
 ## Author: nobbe
-## Version: 0.3.0
+## Version: 0.3.1
 ## X-Website: https://github.com/nobbe/wow-forevercapped
 ## SavedVariables: ForeverCappedDB
 ## SavedVariablesPerCharacter: ForeverCappedCharDB

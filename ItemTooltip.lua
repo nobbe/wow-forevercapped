@@ -1,4 +1,4 @@
--- Warns on an item tooltip when putting the item on would take you below a cap you have reached.
+-- Says on an item tooltip when putting the item on would take you below a cap, or up to one.
 local _, ns = ...
 
 local SLOTS = {
@@ -88,7 +88,8 @@ local function Format(key, value)
   return ("%.1f%%"):format(value)
 end
 
-local function Warnings(link)
+-- Returns lines of { text, reached }: reached is true for a cap the item would get you to.
+local function CapLines(link)
   local loc = EquipLoc(link)
   if not loc or not SLOTS[loc] then return {} end
   for slot = 1, 18 do
@@ -108,8 +109,11 @@ local function Warnings(link)
     for _, cap in ipairs(status) do
       local after = cap.have + change[cap.key]
       if cap.have >= cap.need and after < cap.need then
-        lines[#lines + 1] = ("Below %s%s: %s of %s, missing %s"):format(cap.label:lower(), where,
-          Format(cap.key, after), Format(cap.key, cap.need), Format(cap.key, cap.need - after))
+        lines[#lines + 1] = { ("Below %s%s: %s of %s, missing %s"):format(cap.label:lower(), where,
+          Format(cap.key, after), Format(cap.key, cap.need), Format(cap.key, cap.need - after)) }
+      elseif cap.have < cap.need and after >= cap.need then
+        lines[#lines + 1] = { ("Reaches %s%s: %s of %s"):format(cap.label:lower(), where,
+          Format(cap.key, after), Format(cap.key, cap.need)), true }
       end
     end
   end
@@ -121,12 +125,13 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
     if (tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip) or InCombatLockdown() then return end
     local _, link = tooltip:GetItem()
     if not link then return end
-    local lines = Warnings(link)
+    local lines = CapLines(link)
     if #lines == 0 then return end
     tooltip:AddLine(" ")
     tooltip:AddLine("ForeverCapped", 0.35, 0.78, 0.98)
     for _, line in ipairs(lines) do
-      tooltip:AddLine(line, 1, 0.25, 0.25)
+      local text, reached = line[1], line[2]
+      tooltip:AddLine(text, reached and 0.13 or 1, reached and 1 or 0.25, reached and 0.13 or 0.25)
     end
   end)
 end
